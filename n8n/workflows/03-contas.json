@@ -1,0 +1,169 @@
+{
+  "name": "CyberFood · 03 Cadastro e senha",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cyberfood-contas",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "18c29d4d-aec5-5e1b-94e2-ae31b5f8d0e8",
+      "name": "Webhook cyberfood-contas",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-webhook-token",
+          "name": "CyberFood - Webhook Token"
+        }
+      },
+      "webhookId": "affbd9a5-8918-59ee-9a46-bfa03d941ff8"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Valida a origem: assinatura HMAC-SHA256 do backend + janela de 5 minutos (anti-replay).\n// Requer NODE_FUNCTION_ALLOW_BUILTIN=crypto e a variável CYBERFOOD_WEBHOOK_SECRET.\nconst crypto = require('crypto');\nconst secret = $env.CYBERFOOD_WEBHOOK_SECRET;\nconst out = [];\nfor (const item of $input.all()) {\n  const h = item.json.headers || {};\n  const body = item.json.body || {};\n  if (secret) {\n    const ts = String(h['x-cyberfood-timestamp'] || '');\n    const sig = String(h['x-cyberfood-signature'] || '');\n    const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(ts + '.' + JSON.stringify(body)).digest('hex');\n    const fresh = Math.abs(Date.now() / 1000 - Number(ts)) < 300;\n    if (!fresh || sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {\n      throw new Error('Assinatura inválida ou evento expirado: ' + (body.eventId || 'sem id'));\n    }\n  }\n  out.push({ json: body });\n}\nreturn out;"
+      },
+      "id": "6a48b58f-01f7-508e-ac58-a7fd70c69a9d",
+      "name": "Validar assinatura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.eventId }}",
+        "options": {
+          "historySize": 10000
+        }
+      },
+      "id": "4312658f-ece2-55eb-a20d-734d029e4462",
+      "name": "Ignorar eventos repetidos",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');\n// Telefone BR -> formato internacional só com dígitos (55 + DDD + número)\nconst phone = p => { const d = String(p || '').replace(/\\D/g, ''); if (!d) return null; return d.startsWith('55') && d.length >= 12 ? d : '55' + d; };\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst layout = (title, body) => `<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#18181b\">\n  <h2 style=\"color:#f97316;margin-bottom:4px\">CyberFood</h2><h3 style=\"margin-top:0\">${esc(title)}</h3>${body}\n  <p style=\"color:#71717a;font-size:12px;margin-top:24px\">Mensagem automática do CyberFood. Não responda este e-mail.</p></div>`;\nconst itens = p => (p.itens || []).map(i => `${i.quantidade}x ${i.nome}`).join(', ');\n\nconst out = [];\nfor (const { json: ev } of $input.all()) {\n  const d = ev.data || {};\n  const base = { eventId: ev.eventId, type: ev.type, channel: 'email' };\n  if (ev.type === 'cliente.cadastrado') {\n    out.push({ json: { ...base, to: d.cliente.email, subject: 'Bem-vindo(a) ao CyberFood! 🍔',\n      html: layout(`Olá, ${d.cliente.nome}!`, `<p>Sua conta foi criada com sucesso com o e-mail <b>${esc(d.cliente.email)}</b>.</p><p>Agora é só escolher um food truck, pedir pelo app e retirar sem fila.</p><p><a href=\"${d.loginUrl}\">Acessar o CyberFood</a></p><p style=\"font-size:12px;color:#71717a\">Se não foi você, ignore esta mensagem.</p>`) } });\n  } else if (ev.type === 'food_truck.cadastrado') {\n    out.push({ json: { ...base, to: d.responsavel.email, subject: `${d.foodTruck.nome} está no CyberFood!`,\n      html: layout('Cadastro do food truck confirmado', `<p>Olá, ${esc(d.responsavel.nome)}! O food truck <b>${esc(d.foodTruck.nome)}</b> foi cadastrado.</p><ol><li>Cadastre seus produtos e insumos</li><li>Conecte o pagamento online (Configurações → Pagamentos)</li><li>Abra o truck para receber pedidos</li></ol><p><a href=\"${d.painelUrl}\">Abrir painel</a></p>`) } });\n  } else if (ev.type === 'usuario.senha_reset_solicitado') {\n    out.push({ json: { ...base, to: d.usuario.email, subject: 'Redefinição de senha — CyberFood',\n      html: layout('Redefinir senha', `<p>Recebemos um pedido para redefinir a senha da sua conta.</p><p><a href=\"${d.resetUrl}\">Clique aqui para criar uma nova senha</a> (válido por ${d.expiraEmMinutos} minutos).</p><p>Se não foi você, ignore este e-mail — sua senha continua a mesma.</p>`) } });\n  }\n}\nreturn out;"
+      },
+      "id": "8a22358d-cc04-5060-a61e-2186e2efa8ec",
+      "name": "Montar e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d2507cb6-b84c-5918-a389-6cd72fae4cb9",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "cf-smtp",
+          "name": "SMTP CyberFood"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook cyberfood-contas": {
+      "main": [
+        [
+          {
+            "node": "Validar assinatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar assinatura": {
+      "main": [
+        [
+          {
+            "node": "Ignorar eventos repetidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ignorar eventos repetidos": {
+      "main": [
+        [
+          {
+            "node": "Montar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar e-mail": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "cyberfood"
+    },
+    {
+      "name": "contas"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "Encontre food trucks, explore cardápios e faça seu pedido para retirada.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "CyberFood",
+  "language": "pt-BR"
+}

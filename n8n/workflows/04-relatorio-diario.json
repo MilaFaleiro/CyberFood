@@ -1,0 +1,263 @@
+{
+  "name": "CyberFood · 04 Relatório diário de vendas",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 30 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "aa194f5c-1344-5e23-b518-effa5509726e",
+      "name": "Todo dia às 06:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CYBERFOOD_API_URL }}/integrations/n8n/reports/daily",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "31bd1c2a-4327-51d4-9971-adc470ce6c47",
+      "name": "Buscar relatório de ontem",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-api-key",
+          "name": "CyberFood - API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');\n// Telefone BR -> formato internacional só com dígitos (55 + DDD + número)\nconst phone = p => { const d = String(p || '').replace(/\\D/g, ''); if (!d) return null; return d.startsWith('55') && d.length >= 12 ? d : '55' + d; };\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst layout = (title, body) => `<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#18181b\">\n  <h2 style=\"color:#f97316;margin-bottom:4px\">CyberFood</h2><h3 style=\"margin-top:0\">${esc(title)}</h3>${body}\n  <p style=\"color:#71717a;font-size:12px;margin-top:24px\">Mensagem automática do CyberFood. Não responda este e-mail.</p></div>`;\nconst itens = p => (p.itens || []).map(i => `${i.quantidade}x ${i.nome}`).join(', ');\n\nconst out = [];\nconst res = $input.first().json.data || {};\nfor (const r of res.reports || []) {\n  const pay = (r.porFormaPagamento || []).map(x => `<li>${esc(x.method)}: ${x.orders} pedido(s) — ${brl(x.revenue)}</li>`).join('') || '<li>Sem vendas</li>';\n  const top = (r.maisVendidos || []).map(x => `<li>${esc(x.name)} — ${x.quantity} un.</li>`).join('') || '<li>—</li>';\n  const html = layout(`Resumo de ${res.date.split('-').reverse().join('/')} — ${r.foodTruck.nome}`, `\n    <p><b>Faturamento:</b> ${brl(r.faturamento)}<br><b>Pedidos:</b> ${r.pedidos}<br><b>Ticket médio:</b> ${brl(r.ticketMedio)}<br>\n    <b>Tempo médio de preparo:</b> ${r.tempoMedioPreparoMin ?? '—'} min<br><b>Recusados/cancelados:</b> ${r.recusados}/${r.cancelados}</p>\n    <h4>Por forma de pagamento</h4><ul>${pay}</ul><h4>Mais vendidos</h4><ol>${top}</ol>\n    <h4>Estoque</h4><p>${r.estoque.critical} insumo(s) crítico(s) · ${r.estoque.toRestock} para repor · ${r.estoque.lotsExpiringIn3Days} lote(s) vencendo em 3 dias</p>`);\n  out.push({ json: { channel: 'email', to: r.gerente.email, subject: `📊 Relatório diário — ${r.foodTruck.nome}`, html } });\n  const wa = phone(r.gerente.whatsapp);\n  if (wa) out.push({ json: { channel: 'whatsapp', to: wa, text: `📊 ${r.foodTruck.nome} — ${res.date.split('-').reverse().join('/')}\\nFaturamento: ${brl(r.faturamento)}\\nPedidos: ${r.pedidos} · Ticket médio: ${brl(r.ticketMedio)}` } });\n}\nreturn out;"
+      },
+      "id": "69e66995-a5ca-5f12-ae3b-c350b9c88674",
+      "name": "Montar relatórios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7a912705-bf31-51bb-b043-df80df8b88b2",
+      "name": "Canal",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.EVOLUTION_API_URL }}/message/sendText/{{ $env.EVOLUTION_INSTANCE }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.to, text: $json.text }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "792b61b8-c25f-51bc-9c00-5b4ab077601a",
+      "name": "Enviar WhatsApp (Evolution API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-evolution",
+          "name": "Evolution API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d2507cb6-b84c-5918-a389-6cd72fae4cb9",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "cf-smtp",
+          "name": "SMTP CyberFood"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Todo dia às 06:30": {
+      "main": [
+        [
+          {
+            "node": "Buscar relatório de ontem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar relatório de ontem": {
+      "main": [
+        [
+          {
+            "node": "Montar relatórios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar relatórios": {
+      "main": [
+        [
+          {
+            "node": "Canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp (Evolution API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "cyberfood"
+    },
+    {
+      "name": "relatorios"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

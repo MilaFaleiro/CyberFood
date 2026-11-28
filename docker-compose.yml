@@ -1,0 +1,97 @@
+# Ambiente completo do CyberFood para desenvolvimento/homologação.
+#   cp .env.example .env   (preencha os segredos)
+#   docker compose up -d --build
+# Serviços: MySQL, API, frontend, n8n e backup-runner.
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: db_cyberfood
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--log-bin-trust-function-creators=1"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Executados só na primeira criação do volume (ordem alfabética)
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/02_routines.sql:/docker-entrypoint-initdb.d/02_routines.sql:ro
+  
+    ports: ["3306:3306"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql: { condition: service_healthy }
+    env_file: .env
+    environment:
+      DB_HOST: mysql
+      N8N_WEBHOOK_BASE_URL: http://n8n:5678/webhook
+    ports: ["3333:3333"]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${PUBLIC_API_URL}/api/v1
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["5173:80"]
+
+  n8n:
+    image: n8nio/n8n:2.49.5
+    restart: unless-stopped
+    environment:
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      WEBHOOK_URL: ${N8N_PUBLIC_URL}
+      # Variáveis lidas pelos workflows ($env.*)
+      CYBERFOOD_API_URL: http://api:3333/api/v1
+      CYBERFOOD_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET}
+      EVOLUTION_API_URL: ${EVOLUTION_API_URL}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE}
+      MAIL_FROM: ${MAIL_FROM}
+      ALERT_EMAIL: ${ALERT_EMAIL}
+      ALERT_WHATSAPP: ${ALERT_WHATSAPP}
+      BACKUP_RUNNER_URL: http://backup:8080
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    ports: ["5678:5678"]
+
+  backup:
+    build: ./ops/backup-runner
+    restart: unless-stopped
+    depends_on:
+      mysql: { condition: service_healthy }
+    environment:
+      BACKUP_RUNNER_TOKEN: ${BACKUP_RUNNER_TOKEN}
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      DB_NAME: db_cyberfood
+      RCLONE_REMOTE: ${RCLONE_REMOTE}
+      RETENTION_DAYS: "30"
+      # Configuração do rclone por variáveis (ex.: S3). Veja ops/README-backup.md
+      RCLONE_CONFIG_S3_TYPE: s3
+      RCLONE_CONFIG_S3_PROVIDER: ${S3_PROVIDER:-AWS}
+      RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      RCLONE_CONFIG_S3_REGION: ${S3_REGION:-us-east-1}
+      RCLONE_CONFIG_S3_ENDPOINT: ${S3_ENDPOINT:-}
+    volumes:
+      - backups:/backups
+
+volumes:
+  mysql_data:
+  n8n_data:
+  backups:

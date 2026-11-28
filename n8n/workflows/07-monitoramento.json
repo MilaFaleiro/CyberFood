@@ -1,0 +1,379 @@
+{
+  "name": "CyberFood · 07 Monitoramento e novas tentativas",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */5 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "325934b0-231e-57e3-984c-e484c14bf312",
+      "name": "A cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.CYBERFOOD_API_URL.replace(/\\/api\\/v1$/, \"\") }}/health",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "38583e24-471c-5380-9e30-41501e5e0ad4",
+      "name": "Saúde da API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CYBERFOOD_API_URL }}/integrations/n8n/health",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "baedeb18-b470-58c1-8feb-26b9126d03d8",
+      "name": "Saúde das integrações",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-api-key",
+          "name": "CyberFood - API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CYBERFOOD_API_URL }}/integrations/n8n/jobs/retry-failed-events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {} }}"
+      },
+      "id": "4956deb1-f0b6-564b-a487-170014c2a797",
+      "name": "Reenviar eventos com falha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        120
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-api-key",
+          "name": "CyberFood - API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CYBERFOOD_API_URL }}/integrations/n8n/jobs/retry-refunds",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {} }}"
+      },
+      "id": "c16d3a3c-8024-586d-8032-bdefef594f2f",
+      "name": "Tentar estornos pendentes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        120
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-api-key",
+          "name": "CyberFood - API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');\n// Telefone BR -> formato internacional só com dígitos (55 + DDD + número)\nconst phone = p => { const d = String(p || '').replace(/\\D/g, ''); if (!d) return null; return d.startsWith('55') && d.length >= 12 ? d : '55' + d; };\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst layout = (title, body) => `<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#18181b\">\n  <h2 style=\"color:#f97316;margin-bottom:4px\">CyberFood</h2><h3 style=\"margin-top:0\">${esc(title)}</h3>${body}\n  <p style=\"color:#71717a;font-size:12px;margin-top:24px\">Mensagem automática do CyberFood. Não responda este e-mail.</p></div>`;\nconst itens = p => (p.itens || []).map(i => `${i.quantidade}x ${i.nome}`).join(', ');\n\n// Avalia a saúde e evita alertas repetidos: só avisa quando o estado muda\n// ou, se continuar com problema, no máximo 1x por hora.\nconst state = $getWorkflowStaticData('global');\nconst health = $('Saúde da API').first().json;\nconst integ = $('Saúde das integrações').first().json;\nconst down = !health || health.status !== 'ok' || health.error;\nconst data = (integ && integ.data) || {};\nconst problems = down ? ['API ou banco de dados indisponível'] : (data.problems || []);\nconst now = Date.now();\nconst key = problems.join('|');\nconst changed = key !== (state.lastKey || '');\nconst stale = problems.length && now - (state.lastAlertAt || 0) > 3600000;\nconst out = [];\nif (problems.length && (changed || stale)) {\n  state.lastAlertAt = now;\n  const html = layout('Problemas detectados no CyberFood', `<ul>${problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` +\n    (data.failedEvents?.length ? `<h4>Eventos com falha</h4><pre>${esc(JSON.stringify(data.failedEvents, null, 2)).slice(0, 4000)}</pre>` : ''));\n  if ($env.ALERT_EMAIL) out.push({ json: { channel: 'email', to: $env.ALERT_EMAIL, subject: '🚨 CyberFood: atenção necessária', html } });\n  const wa = phone($env.ALERT_WHATSAPP);\n  if (wa) out.push({ json: { channel: 'whatsapp', to: wa, text: '🚨 CyberFood:\\n' + problems.join('\\n') } });\n} else if (!problems.length && state.lastKey) {\n  if ($env.ALERT_EMAIL) out.push({ json: { channel: 'email', to: $env.ALERT_EMAIL, subject: '✅ CyberFood normalizado', html: layout('Tudo certo', '<p>Os problemas anteriores foram resolvidos.</p>') } });\n}\nstate.lastKey = key;\nreturn out;"
+      },
+      "id": "fad81080-422d-567f-89da-987f6321d3b0",
+      "name": "Avaliar e evitar alertas repetidos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7a912705-bf31-51bb-b043-df80df8b88b2",
+      "name": "Canal",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.EVOLUTION_API_URL }}/message/sendText/{{ $env.EVOLUTION_INSTANCE }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.to, text: $json.text }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "792b61b8-c25f-51bc-9c00-5b4ab077601a",
+      "name": "Enviar WhatsApp (Evolution API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-evolution",
+          "name": "Evolution API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d2507cb6-b84c-5918-a389-6cd72fae4cb9",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        480
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "cf-smtp",
+          "name": "SMTP CyberFood"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "A cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Saúde da API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saúde da API": {
+      "main": [
+        [
+          {
+            "node": "Saúde das integrações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saúde das integrações": {
+      "main": [
+        [
+          {
+            "node": "Avaliar e evitar alertas repetidos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reenviar eventos com falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reenviar eventos com falha": {
+      "main": [
+        [
+          {
+            "node": "Tentar estornos pendentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avaliar e evitar alertas repetidos": {
+      "main": [
+        [
+          {
+            "node": "Canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp (Evolution API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "cyberfood"
+    },
+    {
+      "name": "infra"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

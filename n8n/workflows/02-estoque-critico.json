@@ -1,0 +1,282 @@
+{
+  "name": "CyberFood · 02 Estoque crítico",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cyberfood-estoque",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "46100524-9307-5cd1-b38c-53f4a00c04ab",
+      "name": "Webhook cyberfood-estoque",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-webhook-token",
+          "name": "CyberFood - Webhook Token"
+        }
+      },
+      "webhookId": "20b40bdb-66e0-5fa8-8609-9a440aaee505"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Valida a origem: assinatura HMAC-SHA256 do backend + janela de 5 minutos (anti-replay).\n// Requer NODE_FUNCTION_ALLOW_BUILTIN=crypto e a variável CYBERFOOD_WEBHOOK_SECRET.\nconst crypto = require('crypto');\nconst secret = $env.CYBERFOOD_WEBHOOK_SECRET;\nconst out = [];\nfor (const item of $input.all()) {\n  const h = item.json.headers || {};\n  const body = item.json.body || {};\n  if (secret) {\n    const ts = String(h['x-cyberfood-timestamp'] || '');\n    const sig = String(h['x-cyberfood-signature'] || '');\n    const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(ts + '.' + JSON.stringify(body)).digest('hex');\n    const fresh = Math.abs(Date.now() / 1000 - Number(ts)) < 300;\n    if (!fresh || sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {\n      throw new Error('Assinatura inválida ou evento expirado: ' + (body.eventId || 'sem id'));\n    }\n  }\n  out.push({ json: body });\n}\nreturn out;"
+      },
+      "id": "6a48b58f-01f7-508e-ac58-a7fd70c69a9d",
+      "name": "Validar assinatura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.eventId }}",
+        "options": {
+          "historySize": 10000
+        }
+      },
+      "id": "4312658f-ece2-55eb-a20d-734d029e4462",
+      "name": "Ignorar eventos repetidos",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');\n// Telefone BR -> formato internacional só com dígitos (55 + DDD + número)\nconst phone = p => { const d = String(p || '').replace(/\\D/g, ''); if (!d) return null; return d.startsWith('55') && d.length >= 12 ? d : '55' + d; };\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst layout = (title, body) => `<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#18181b\">\n  <h2 style=\"color:#f97316;margin-bottom:4px\">CyberFood</h2><h3 style=\"margin-top:0\">${esc(title)}</h3>${body}\n  <p style=\"color:#71717a;font-size:12px;margin-top:24px\">Mensagem automática do CyberFood. Não responda este e-mail.</p></div>`;\nconst itens = p => (p.itens || []).map(i => `${i.quantidade}x ${i.nome}`).join(', ');\n\nconst out = [];\nfor (const { json: ev } of $input.all()) {\n  const d = ev.data || {};\n  if (!d.notificar) continue; // gerente desativou alertas de estoque\n  const lista = (d.insumos || []).map(i => `• ${i.nome}: ${i.quantidadeAtual} ${i.unidade} (mínimo ${i.estoqueMinimo}) → comprar ~${i.sugestaoCompra} ${i.unidade}`).join('\\n');\n  const rows = (d.insumos || []).map(i => `<tr><td>${esc(i.nome)}</td><td>${i.quantidadeAtual} ${esc(i.unidade)}</td><td>${i.estoqueMinimo}</td><td><b>${i.sugestaoCompra} ${esc(i.unidade)}</b></td></tr>`).join('');\n  const base = { eventId: ev.eventId, type: ev.type };\n  if (d.gerente?.email) out.push({ json: { ...base, channel: 'email', to: d.gerente.email, subject: `⚠️ Estoque crítico — ${d.foodTruck.nome}`,\n    html: layout('Insumos no estoque mínimo', `<p>Olá, ${esc(d.gerente.nome)}. Estes insumos atingiram o estoque mínimo:</p><table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse\"><tr><th>Insumo</th><th>Atual</th><th>Mínimo</th><th>Sugestão de compra</th></tr>${rows}</table>`) } });\n  const wa = phone(d.gerente?.whatsapp);\n  if (wa) out.push({ json: { ...base, channel: 'whatsapp', to: wa, text: `⚠️ Estoque crítico em ${d.foodTruck.nome}:\\n${lista}` } });\n}\nreturn out;"
+      },
+      "id": "86b53ce2-b891-52ba-a71f-35c6fcc950a1",
+      "name": "Montar alerta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7a912705-bf31-51bb-b043-df80df8b88b2",
+      "name": "Canal",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.EVOLUTION_API_URL }}/message/sendText/{{ $env.EVOLUTION_INSTANCE }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.to, text: $json.text }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "792b61b8-c25f-51bc-9c00-5b4ab077601a",
+      "name": "Enviar WhatsApp (Evolution API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cf-evolution",
+          "name": "Evolution API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d2507cb6-b84c-5918-a389-6cd72fae4cb9",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "cf-smtp",
+          "name": "SMTP CyberFood"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook cyberfood-estoque": {
+      "main": [
+        [
+          {
+            "node": "Validar assinatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar assinatura": {
+      "main": [
+        [
+          {
+            "node": "Ignorar eventos repetidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ignorar eventos repetidos": {
+      "main": [
+        [
+          {
+            "node": "Montar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar alerta": {
+      "main": [
+        [
+          {
+            "node": "Canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp (Evolution API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "cyberfood"
+    },
+    {
+      "name": "estoque"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

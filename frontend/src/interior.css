@@ -1,0 +1,282 @@
+.app-interior {
+  --card: #fffaf6;
+  --surface: #fcf0e6;
+  --text: #182132;
+  --text-muted: #5b6577;
+  --border: #ead6c8;
+  --primary: #a33f12;
+  --primary-dark: #8d330e;
+  --primary-soft: #ffe2cc;
+  --success: #12613c;
+  --error: #a53539;
+  --app-action: #b14216;
+  --app-panel: linear-gradient(140deg, #fffdfb, #fff4e9);
+  --app-backdrop: radial-gradient(ellipse at 82% 0, #fbe5d3, transparent 38rem), #fffaf5;
+  --app-accent-panel: linear-gradient(120deg, #fff8ef, #ffe6d1);
+  --app-panel-shadow: 0 13px 30px -22px rgb(107 53 23 / 38%), 0 2px 6px rgb(93 46 26 / 5%);
+  background: var(--app-backdrop);
+  color: var(--text);
+}
+
+.dark .app-interior {
+  --card: #211e29;
+  --surface: #28232e;
+  --text: #f7edf0;
+  --text-muted: #bdb0bd;
+  --border: #493541;
+  --primary: #ffad81;
+  --primary-dark: #ffc49f;
+  --primary-soft: #4f302a;
+  --success: #8ce5af;
+  --error: #ff9a9f;
+  --app-action: #b64217;
+  --app-panel: linear-gradient(145deg, #2b232c, #201e29 72%);
+  --app-backdrop: radial-gradient(ellipse at 85% 0, #37272b, transparent 39rem), #151720;
+  --app-accent-panel: linear-gradient(120deg, #312630, #3b2a31);
+  --app-panel-shadow: 0 15px 34px -21px rgb(0 0 0 / 68%), 0 2px 7px rgb(0 0 0 / 16%);
+}
+
+.app-interior .app-page-title {
+  font-size: clamp(1.65rem, 2.75vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+
+.app-interior .app-panel {
+  border-radius: 1.125rem;
+  box-shadow: var(--app-panel-shadow);
+}
+
+.app-form-section {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--border);
+  border-radius: 1.125rem;
+  background: var(--app-panel);
+  box-shadow: var(--app-panel-shadow);
+}
+
+.app-interior :is(input, textarea, select):focus-visible,
+.app-payment-option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.auth-overlay {
+  background: rgb(24 16 24 / 53%);
+  backdrop-filter: blur(6px);
+}
+
+.app-interior.auth-dialog {
+  overflow-y: auto;
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1.15rem, 4vw, 1.9rem);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--app-panel);
+  box-shadow: 0 24px 65px rgb(28 14 22 / 32%);
+}
+
+.auth-brand {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-brand .site-logo {
+  width: 11rem;
+}
+
+.auth-tabs {
+  padding: .3rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.truck-detail-cover {
+  height: clamp(11rem, 32vw, 24rem);
+  margin-top: clamp(.85rem, 2vw, 1.65rem);
+  border: 1px solid var(--border);
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+  box-shadow: var(--app-panel-shadow);
+}
+
+.truck-detail-shade {
+  background: linear-gradient(180deg, rgb(20 13 18 / 22%), transparent 40%, rgb(20 13 18 / 32%));
+}
+
+.truck-detail-control {
+  display: grid;
+  place-items: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: rgb(255 249 241 / 91%);
+  color: #834120;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.truck-detail-control:hover {
+  background: #fff4e9;
+}
+
+.truck-detail-summary,
+.client-greeting {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--border);
+  border-radius: 1.2rem;
+  background: var(--app-accent-panel);
+  box-shadow: var(--app-panel-shadow);
+}
+
+.truck-menu-item {
+  align-items: center;
+}
+
+.manage-shell {
+  height: 100dvh;
+}
+
+.manage-sidebar {
+  border-right: 1px solid var(--border);
+  background: var(--app-panel);
+}
+
+.manage-brand {
+  padding: .75rem 1.25rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.manage-brand a {
+  display: inline-block;
+}
+
+.manage-brand .site-logo {
+  width: 9.5rem;
+}
+
+.manage-brand p {
+  margin-top: .25rem;
+  color: var(--text-muted);
+  font-size: .825rem;
+  font-weight: 700;
+}
+
+.manage-status-wrap {
+  padding: .8rem .9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.manage-nav-item {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .8rem;
+  color: var(--text-muted);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.manage-nav-item:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.manage-nav-item[aria-current="page"] {
+  border-color: var(--border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 750;
+}
+
+.manage-sidebar-actions {
+  border-top: 1px solid var(--border);
+}
+
+.manage-topbar {
+  gap: .8rem;
+  min-height: 4rem;
+  padding: .65rem clamp(.85rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--border);
+  background: var(--app-panel);
+}
+
+.manage-area-name {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.manage-main {
+  padding: clamp(1rem, 3vw, 2.25rem);
+}
+
+.manage-content {
+  width: min(100%, 90rem);
+  margin-inline: auto;
+}
+
+.manage-order-board {
+  display: grid;
+  align-items: start;
+  gap: .9rem;
+  padding: .15rem .1rem 1rem;
+}
+
+.manage-order-column {
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+
+@media (min-width: 40rem) {
+  .manage-order-board {
+    grid-auto-columns: minmax(13.5rem, 1fr);
+    grid-auto-flow: column;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  .manage-sidebar[data-open="false"] {
+    visibility: hidden;
+  }
+}
+
+.media-image-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+@media (max-width: 30rem) {
+  .manage-product-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .manage-product-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    padding-top: .6rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .manage-product-actions > div {
+    margin-top: 0;
+  }
+}

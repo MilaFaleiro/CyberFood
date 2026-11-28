@@ -1,0 +1,355 @@
+[
+  {
+    "eventId": "63fe3879-d280-4b26-aca6-197b0936c8c5",
+    "type": "usuario.senha_reset_solicitado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "usuario": {
+        "nome": "Cliente Teste",
+        "email": "cliente.1795559686083.5@teste.com"
+      },
+      "resetUrl": "http://localhost:5173/reset-password?token=0cxmisbsFLLQuHThHh-sFyY9b9TIUDYyoA582LyLSM4",
+      "expiraEmMinutos": 30
+    }
+  },
+  {
+    "eventId": "903c8f0b-2606-4f19-9582-5f48bdde864f",
+    "type": "estoque.critico",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "gerente": {
+        "nome": "Dono Teste",
+        "email": "dono.1795559686657.1@teste.com",
+        "whatsapp": "(71) 99999-0000"
+      },
+      "insumos": [
+        {
+          "id": "6",
+          "nome": "Pão",
+          "unidade": "un",
+          "estoqueMaximo": 20,
+          "estoqueMinimo": 2,
+          "sugestaoCompra": 18,
+          "quantidadeAtual": 2
+        }
+      ],
+      "foodTruck": {
+        "id": "9",
+        "nome": "Truck Pedidos"
+      },
+      "notificar": true
+    }
+  },
+  {
+    "eventId": "4f15e01e-28c2-49d0-b1e0-7fe94effdfdb",
+    "type": "pedido.status_alterado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "pedido": {
+        "id": "6",
+        "itens": [
+          {
+            "nome": "X-Burger",
+            "subtotal": 23.5,
+            "quantidade": 1
+          }
+        ],
+        "total": 23.5,
+        "numero": "#000006",
+        "status": "PREPARANDO",
+        "observacoes": "sem cebola",
+        "motivoRecusa": null,
+        "formaPagamento": "DINHEIRO",
+        "acompanhamentoUrl": "http://localhost:5173/client/order/6"
+      },
+      "cliente": {
+        "nome": "Cliente Pedidos",
+        "email": "cliente.1795559686712.2@teste.com",
+        "telefone": null
+      },
+      "foodTruck": {
+        "id": "9",
+        "nome": "Truck Pedidos",
+        "endereco": "Salvador, BA",
+        "whatsapp": "(71) 99999-0000",
+        "painelUrl": "http://localhost:5173/manage/orders",
+        "gerenteEmail": "dono.1795559686657.1@teste.com",
+        "notificarNovosPedidos": true
+      },
+      "statusAnterior": "ACEITO"
+    }
+  },
+  {
+    "eventId": "9ab0743a-bfe7-46b1-85bb-f74e872047c7",
+    "type": "pedido.pronto",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "pedido": {
+        "id": "6",
+        "itens": [
+          {
+            "nome": "X-Burger",
+            "subtotal": 23.5,
+            "quantidade": 1
+          }
+        ],
+        "total": 23.5,
+        "numero": "#000006",
+        "status": "PRONTO",
+        "observacoes": "sem cebola",
+        "motivoRecusa": null,
+        "formaPagamento": "DINHEIRO",
+        "acompanhamentoUrl": "http://localhost:5173/client/order/6"
+      },
+      "cliente": {
+        "nome": "Cliente Pedidos",
+        "email": "cliente.1795559686712.2@teste.com",
+        "telefone": null
+      },
+      "foodTruck": {
+        "id": "9",
+        "nome": "Truck Pedidos",
+        "endereco": "Salvador, BA",
+        "whatsapp": "(71) 99999-0000",
+        "painelUrl": "http://localhost:5173/manage/orders",
+        "gerenteEmail": "dono.1795559686657.1@teste.com",
+        "notificarNovosPedidos": true
+      },
+      "statusAnterior": "PREPARANDO"
+    }
+  },
+  {
+    "eventId": "3dd37286-c3f3-4e06-8dfd-c5efabcc0db8",
+    "type": "pedido.status_alterado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "pedido": {
+        "id": "6",
+        "itens": [
+          {
+            "nome": "X-Burger",
+            "subtotal": 23.5,
+            "quantidade": 1
+          }
+        ],
+        "total": 23.5,
+        "numero": "#000006",
+        "status": "RETIRADO",
+        "observacoes": "sem cebola",
+        "motivoRecusa": null,
+        "formaPagamento": "DINHEIRO",
+        "acompanhamentoUrl": "http://localhost:5173/client/order/6"
+      },
+      "cliente": {
+        "nome": "Cliente Pedidos",
+        "email": "cliente.1795559686712.2@teste.com",
+        "telefone": null
+      },
+      "foodTruck": {
+        "id": "9",
+        "nome": "Truck Pedidos",
+        "endereco": "Salvador, BA",
+        "whatsapp": "(71) 99999-0000",
+        "painelUrl": "http://localhost:5173/manage/orders",
+        "gerenteEmail": "dono.1795559686657.1@teste.com",
+        "notificarNovosPedidos": true
+      },
+      "statusAnterior": "PRONTO"
+    }
+  },
+  {
+    "eventId": "d19cf520-4c84-4629-8d3d-dfb6d5119679",
+    "type": "pedido.status_alterado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "pedido": {
+        "id": "7",
+        "itens": [
+          {
+            "nome": "X-Burger",
+            "subtotal": 47,
+            "quantidade": 2
+          }
+        ],
+        "total": 47,
+        "numero": "#000007",
+        "status": "ACEITO",
+        "observacoes": "sem cebola",
+        "motivoRecusa": null,
+        "formaPagamento": "DINHEIRO",
+        "acompanhamentoUrl": "http://localhost:5173/client/order/7"
+      },
+      "cliente": {
+        "nome": "Cliente Pedidos",
+        "email": "cliente.1795559686712.2@teste.com",
+        "telefone": null
+      },
+      "foodTruck": {
+        "id": "9",
+        "nome": "Truck Pedidos",
+        "endereco": "Salvador, BA",
+        "whatsapp": "(71) 99999-0000",
+        "painelUrl": "http://localhost:5173/manage/orders",
+        "gerenteEmail": "dono.1795559686657.1@teste.com",
+        "notificarNovosPedidos": true
+      },
+      "statusAnterior": "NOVO"
+    }
+  },
+  {
+    "eventId": "faf52c74-4793-45a9-b9f7-503340de5ee6",
+    "type": "food_truck.cadastrado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "foodTruck": {
+        "id": "10",
+        "nome": "Truck Pagamentos"
+      },
+      "painelUrl": "http://localhost:5173/manage",
+      "responsavel": {
+        "nome": "Dono Teste",
+        "email": "dono.1795559687535.1@teste.com"
+      }
+    }
+  },
+  {
+    "eventId": "fcac2529-8040-47a3-8812-350bbeea0f89",
+    "type": "cliente.cadastrado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "cliente": {
+        "id": "22",
+        "nome": "Cliente Pagamentos",
+        "email": "cliente.1795559687596.2@teste.com"
+      },
+      "loginUrl": "http://localhost:5173/"
+    }
+  },
+  {
+    "eventId": "2a179533-ff1d-49b0-98fa-2bbc8222de0d",
+    "type": "pedido.recusado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "pedido": {
+        "id": "12",
+        "itens": [
+          {
+            "nome": "Taco",
+            "subtotal": 15.9,
+            "quantidade": 1
+          }
+        ],
+        "total": 15.9,
+        "numero": "#000012",
+        "status": "RECUSADO",
+        "observacoes": "",
+        "motivoRecusa": "Sem gás no truck",
+        "formaPagamento": "CARTAO_CREDITO",
+        "acompanhamentoUrl": "http://localhost:5173/client/order/12"
+      },
+      "cliente": {
+        "nome": "Cliente Pagamentos",
+        "email": "cliente.1795559687596.2@teste.com",
+        "telefone": null
+      },
+      "foodTruck": {
+        "id": "10",
+        "nome": "Truck Pagamentos",
+        "endereco": "Salvador, BA",
+        "whatsapp": "(71) 99999-0000",
+        "painelUrl": "http://localhost:5173/manage/orders",
+        "gerenteEmail": "dono.1795559687535.1@teste.com",
+        "notificarNovosPedidos": true
+      },
+      "statusAnterior": "NOVO"
+    }
+  },
+  {
+    "eventId": "8a9530ad-c597-455f-bdfc-5f4abf5ea55d",
+    "type": "pedido.confirmado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "pedido": {
+        "id": "14",
+        "itens": [
+          {
+            "nome": "Taco",
+            "subtotal": 15.9,
+            "quantidade": 1
+          }
+        ],
+        "total": 15.9,
+        "numero": "#000014",
+        "status": "NOVO",
+        "observacoes": "",
+        "motivoRecusa": null,
+        "formaPagamento": "DINHEIRO",
+        "acompanhamentoUrl": "http://localhost:5173/client/order/14"
+      },
+      "cliente": {
+        "nome": "Cliente Pagamentos",
+        "email": "cliente.1795559687596.2@teste.com",
+        "telefone": null
+      },
+      "foodTruck": {
+        "id": "10",
+        "nome": "Truck Pagamentos",
+        "endereco": "Salvador, BA",
+        "whatsapp": "(71) 99999-0000",
+        "painelUrl": "http://localhost:5173/manage/orders",
+        "gerenteEmail": "dono.1795559687535.1@teste.com",
+        "notificarNovosPedidos": true
+      }
+    }
+  },
+  {
+    "eventId": "c78d0283-d3ab-4bb5-9998-18dbcf2c1478",
+    "type": "pedido.cancelado",
+    "occurredAt": "2026-11-24T12:00:00.000Z",
+    "attempt": 1,
+    "data": {
+      "pedido": {
+        "id": "14",
+        "itens": [
+          {
+            "nome": "Taco",
+            "subtotal": 15.9,
+            "quantidade": 1
+          }
+        ],
+        "total": 15.9,
+        "numero": "#000014",
+        "status": "CANCELADO",
+        "observacoes": "",
+        "motivoRecusa": "Cancelado pelo cliente",
+        "formaPagamento": "DINHEIRO",
+        "acompanhamentoUrl": "http://localhost:5173/client/order/14"
+      },
+      "cliente": {
+        "nome": "Cliente Pagamentos",
+        "email": "cliente.1795559687596.2@teste.com",
+        "telefone": null
+      },
+      "foodTruck": {
+        "id": "10",
+        "nome": "Truck Pagamentos",
+        "endereco": "Salvador, BA",
+        "whatsapp": "(71) 99999-0000",
+        "painelUrl": "http://localhost:5173/manage/orders",
+        "gerenteEmail": "dono.1795559687535.1@teste.com",
+        "notificarNovosPedidos": true
+      },
+      "canceladoPor": "cliente"
+    }
+  }
+]
